@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ремонты — APEX MOTORS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <div class="dashboard-bg"></div>
+    <%- include('partials/header', { currentPath: '/repairs' }) %>
+    <main class="main">
+      <div class="page-header">
+        <div class="page-title-wrap mb-0">
+          <h2 class="page-title">Ремонты</h2>
+          <p class="page-subtitle">Управление активными работами</p>
+        </div>
+        <% if (canEdit) { %>
+        <a href="#form-repair-new" class="btn-primary" style="text-decoration: none; display: inline-flex;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Новая заявка
+        </a>
+        <% } %>
+      </div>
+      <% if (typeof query !== 'undefined' && query && query.error === 'len') { %>
+      <div class="glass-panel" style="padding: 0.9rem 1rem; margin-bottom: 1.25rem; border-color: #fecaca; background: #fff;">
+        <p style="margin: 0; color: #b91c1c; font-size: 0.9rem;">Превышено ограничение по длине полей. Проверьте ввод (автомобиль/VIN/услуга).</p>
+      </div>
+      <% } %>
+      <% if (typeof query !== 'undefined' && query && query.error === 'fill') { %>
+      <div class="glass-panel" style="padding: 0.9rem 1rem; margin-bottom: 1.25rem; border-color: #fecaca; background: #fff;">
+        <p style="margin: 0; color: #b91c1c; font-size: 0.9rem;">Заполните обязательные поля (клиент и мастер).</p>
+      </div>
+      <% } %>
+      <% if (typeof query !== 'undefined' && query && query.error === 'save') { %>
+      <div class="glass-panel" style="padding: 0.9rem 1rem; margin-bottom: 1.25rem; border-color: #fecaca; background: #fff;">
+        <p style="margin: 0; color: #b91c1c; font-size: 0.9rem;">Не удалось сохранить заявку. Проверьте поля и наличие клиента/мастера (админ → Клиенты/Техники).</p>
+      </div>
+      <% } %>
+
+      <div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1.25rem;">
+        <div class="search-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" class="input-search" id="searchRepairs" placeholder="Поиск по автомобилю, ID или клиенту..." />
+        </div>
+      </div>
+
+      <div class="grid-repair">
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <% repairs.forEach(function(r, idx) { %>
+          <div class="repair-item <%= idx === 0 ? 'selected' : '' %>" data-repair-id="<%= r.id %>" data-customer-id="<%= r.customer_id %>" data-technician-id="<%= r.technician_id %>" data-cost-cents="<%= r.cost_cents %>" data-vehicle="<%= r.vehicle %>" data-vin="<%= r.vin %>" data-customer="<%= r.customer %>" data-service="<%= r.service %>" data-technician="<%= r.technician %>" data-priority="<%= r.priority %>" data-status="<%= r.status %>" data-progress="<%= r.progress %>" data-start="<%= r.startDate %>" data-end="<%= r.estimatedCompletion %>" data-cost="<%= r.cost %>">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem;">
+              <div>
+                <p class="text-muted" style="font-size: 0.75rem; margin-bottom: 0.5rem;"><%= r.idFormatted %></p>
+                <h4 style="font-weight: 400; margin: 0 0 0.5rem 0;"><%= r.vehicle %></h4>
+                <p class="text-muted" style="font-size: 0.75rem;"><%= r.customer %></p>
+              </div>
+              <span class="badge <%= r.status === 'Завершено' ? 'badge-done' : r.status === 'В процессе' ? 'badge-progress' : 'badge-wait' %>"><%= r.status %></span>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 0.75rem;">
+                <span class="text-muted">Прогресс</span>
+                <span><%= r.progress %>%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill blue" style="width: <%= r.progress %>%;"></div>
+              </div>
+            </div>
+          </div>
+          <% }); %>
+        </div>
+        <div class="glass-panel repair-detail" style="padding: 1.75rem;">
+          <% const r = repairs[0];
+             if (!r) { %>
+          <p class="text-muted">Выберите заявку из списка или создайте новую.</p>
+          <% } else { %>
+          <div style="margin-bottom: 2.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.25rem;">
+              <div>
+                <h3 style="font-size: 2.25rem; font-weight: 300; margin: 0 0 0.75rem 0;" id="detailVehicle"><%= r.vehicle %></h3>
+                <p class="text-muted" style="font-size: 0.875rem;">ID заявки: <span id="detailId"><%= r.idFormatted %></span></p>
+              </div>
+              <div style="text-align: right;">
+                <p style="font-size: 2.25rem; font-weight: 300; color: var(--royal-blue); margin: 0 0 0.5rem 0;" id="detailCost"><%= r.cost %></p>
+                <p class="text-muted" style="font-size: 0.75rem;">Стоимость работ</p>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-bottom: 2.25rem; gap: 1.25rem;">
+            <div class="detail-block">
+              <p class="detail-block-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> КЛИЕНТ</p>
+              <p style="font-weight: 400; margin: 0;" id="detailCustomer"><%= r.customer %></p>
+            </div>
+            <div class="detail-block">
+              <p class="detail-block-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> МАСТЕР</p>
+              <p style="font-weight: 400; margin: 0;" id="detailTechnician"><%= r.technician %></p>
+            </div>
+            <div class="detail-block">
+              <p class="detail-block-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ДАТА НАЧАЛА</p>
+              <p style="font-weight: 400; margin: 0;" id="detailStart"><%= new Date(r.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) %></p>
+            </div>
+            <div class="detail-block">
+              <p class="detail-block-label"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> ЗАВЕРШЕНИЕ</p>
+              <p style="font-weight: 400; margin: 0;" id="detailEnd"><%= new Date(r.estimatedCompletion).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) %></p>
+            </div>
+          </div>
+          <div class="detail-block" style="padding: 2rem; margin-bottom: 2.25rem;">
+            <p class="text-muted" style="font-size: 0.75rem; margin-bottom: 1rem;">ОПИСАНИЕ РАБОТ</p>
+            <p style="font-weight: 300; line-height: 1.6; margin: 0;" id="detailService"><%= r.service %></p>
+          </div>
+          <div>
+            <p class="text-muted" style="font-size: 0.75rem; margin-bottom: 1.25rem;">ПРОГРЕСС ВЫПОЛНЕНИЯ</p>
+            <div class="progress-bar" style="height: 8px; margin-bottom: 0.75rem;">
+              <div class="progress-fill blue" id="detailProgressBar" style="width: <%= r.progress %>%;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+              <span class="text-muted">0%</span>
+              <span id="detailProgressText"><%= r.progress %>%</span>
+              <span class="text-muted">100%</span>
+            </div>
+          </div>
+          <% if (canEdit) { %>
+          <div style="margin-top: 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;">
+            <form id="repairStatusForm" method="post" action="/repairs/<%= r.id %>/status" style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+              <select name="status" id="qs-status" style="padding: 0.4rem 0.7rem; border-radius: var(--radius); border: 1px solid var(--border); font-size: 0.85rem;">
+                <option value="Ожидание" <%= r.status === 'Ожидание' ? 'selected' : '' %>>Ожидание</option>
+                <option value="В процессе" <%= r.status === 'В процессе' ? 'selected' : '' %>>В процессе</option>
+                <option value="Завершено" <%= r.status === 'Завершено' ? 'selected' : '' %>>Завершено</option>
+              </select>
+              <select name="priority" id="qs-priority" style="padding: 0.4rem 0.7rem; border-radius: var(--radius); border: 1px solid var(--border); font-size: 0.85rem;">
+                <option value="Низкий" <%= r.priority === 'Низкий' ? 'selected' : '' %>>Низкий</option>
+                <option value="Средний" <%= r.priority === 'Средний' ? 'selected' : '' %>>Средний</option>
+                <option value="Высокий" <%= r.priority === 'Высокий' ? 'selected' : '' %>>Высокий</option>
+              </select>
+              <input type="number" name="progress" id="qs-progress" min="0" max="100" value="<%= r.progress %>" style="width: 72px; padding: 0.4rem 0.5rem; border-radius: var(--radius); border: 1px solid var(--border); font-size: 0.85rem;" />
+              <button type="submit" class="filter-btn" style="font-size: 0.8rem;">Обновить статус</button>
+            </form>
+          </div>
+          <div style="margin-top: 1.25rem; display: flex; gap: 1rem;">
+            <a href="#form-repair-edit" class="btn-primary" style="text-decoration: none;" id="btnEditRepair">Редактировать</a>
+            <form action="/repairs/<%= r.id %>/delete" method="post" style="display:inline;" onsubmit="return confirm('Удалить заявку?');">
+              <input type="hidden" name="_method" value="post" />
+              <button type="submit" class="filter-btn" style="border-color: #dc2626; color: #dc2626;">Удалить</button>
+            </form>
+          </div>
+          <% } %>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (canEdit) { %>
+      <div class="glass-panel" id="form-repair-new" style="padding: 2rem; margin-bottom: 2rem; display: none;">
+        <h3 style="margin-top: 0;">Новая заявка</h3>
+        <form method="post" action="/repairs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 800px;">
+          <input name="vehicle" placeholder="Автомобиль" required maxlength="80" />
+          <input name="vin" placeholder="VIN" maxlength="32" />
+          <label style="grid-column: span 2;">Клиент</label>
+          <select name="customer_id" required style="padding: 0.875rem; border-radius: 0.75rem; border: 1px solid rgba(192,196,204,0.4);">
+            <% customers.forEach(function(c) { %><option value="<%= c.id %>"><%= c.name %></option><% }); %>
+          </select>
+          <label style="grid-column: span 2;">Мастер</label>
+          <select name="technician_id" required style="padding: 0.875rem; border-radius: 0.75rem; border: 1px solid rgba(192,196,204,0.4);">
+            <% technicians.forEach(function(t) { %><option value="<%= t.id %>"><%= t.name %></option><% }); %>
+          </select>
+          <input name="service" placeholder="Услуга" required style="grid-column: span 2;" maxlength="200" />
+          <select name="priority" style="padding: 0.875rem; border-radius: 0.75rem;"><option value="Низкий">Низкий</option><option value="Средний" selected>Средний</option><option value="Высокий">Высокий</option></select>
+          <select name="status" style="padding: 0.875rem; border-radius: 0.75rem;"><option value="Ожидание" selected>Ожидание</option><option value="В процессе">В процессе</option><option value="Завершено">Завершено</option></select>
+          <input type="number" name="progress" value="0" min="0" max="100" placeholder="Прогресс %" />
+          <input type="date" name="start_date" value="<%= new Date().toISOString().slice(0,10) %>" />
+          <input type="date" name="end_date" value="<%= new Date().toISOString().slice(0,10) %>" />
+          <input name="cost" placeholder="Стоимость (руб)" required maxlength="16" />
+          <div style="grid-column: span 2;">
+            <button type="submit" class="btn-primary">Создать</button>
+            <a href="#" onclick="document.getElementById('form-repair-new').style.display='none';return false;" class="filter-btn" style="margin-left: 0.5rem;">Отмена</a>
+          </div>
+        </form>
+      </div>
+      <div class="glass-panel" id="form-repair-edit" style="padding: 2rem; margin-bottom: 2rem; display: none;">
+        <h3 style="margin-top: 0;">Редактировать заявку</h3>
+        <form method="post" action="/repairs/1" id="editRepairForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 800px;">
+          <input name="vehicle" placeholder="Автомобиль" required maxlength="80" />
+          <input name="vin" placeholder="VIN" maxlength="32" />
+          <select name="customer_id" required style="padding: 0.875rem; border-radius: 0.75rem; border: 1px solid rgba(192,196,204,0.4);">
+            <% customers.forEach(function(c) { %><option value="<%= c.id %>"><%= c.name %></option><% }); %>
+          </select>
+          <select name="technician_id" required style="padding: 0.875rem; border-radius: 0.75rem; border: 1px solid rgba(192,196,204,0.4);">
+            <% technicians.forEach(function(t) { %><option value="<%= t.id %>"><%= t.name %></option><% }); %>
+          </select>
+          <input name="service" placeholder="Услуга" required style="grid-column: span 2;" maxlength="200" />
+          <select name="priority" style="padding: 0.875rem;"><option value="Низкий">Низкий</option><option value="Средний">Средний</option><option value="Высокий">Высокий</option></select>
+          <select name="status" style="padding: 0.875rem;"><option value="Ожидание">Ожидание</option><option value="В процессе">В процессе</option><option value="Завершено">Завершено</option></select>
+          <input type="number" name="progress" min="0" max="100" />
+          <input type="date" name="start_date" />
+          <input type="date" name="end_date" />
+          <input name="cost" placeholder="Стоимость (руб)" required maxlength="16" />
+          <div style="grid-column: span 2;">
+            <button type="submit" class="btn-primary">Сохранить</button>
+            <a href="#" onclick="document.getElementById('form-repair-edit').style.display='none';return false;" class="filter-btn" style="margin-left: 0.5rem;">Отмена</a>
+          </div>
+        </form>
+      </div>
+      <% } %>
+    </main>
+    <%- include('partials/footer') %>
+  </div>
+  <script>
+    (function() {
+      const repairs = <%- JSON.stringify(repairs) %>;
+      const searchEl = document.getElementById('searchRepairs');
+      const items = document.querySelectorAll('.repair-item');
+      const detailCustomer = document.getElementById('detailCustomer');
+      const detailTechnician = document.getElementById('detailTechnician');
+      const detailStart = document.getElementById('detailStart');
+      const detailEnd = document.getElementById('detailEnd');
+      const detailService = document.getElementById('detailService');
+      const detailProgressBar = document.getElementById('detailProgressBar');
+      const detailProgressText = document.getElementById('detailProgressText');
+      const qsForm = document.getElementById('repairStatusForm');
+      const qsStatus = document.getElementById('qs-status');
+      const qsPriority = document.getElementById('qs-priority');
+      const qsProgress = document.getElementById('qs-progress');
+      function formatDate(s) {
+        return new Date(s).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+      function setDetail(r) {
+        document.getElementById('detailVehicle').textContent = r.vehicle;
+        document.getElementById('detailId').textContent = r.idFormatted;
+        document.getElementById('detailCost').textContent = r.cost;
+        detailCustomer.textContent = r.customer;
+        detailTechnician.textContent = r.technician;
+        detailStart.textContent = formatDate(r.startDate);
+        detailEnd.textContent = formatDate(r.estimatedCompletion);
+        detailService.textContent = r.service;
+        detailProgressBar.style.width = r.progress + '%';
+        detailProgressText.textContent = r.progress + '%';
+        if (qsForm && qsStatus && qsPriority && qsProgress) {
+          qsForm.action = '/repairs/' + r.id + '/status';
+          qsStatus.value = r.status || 'Ожидание';
+          qsPriority.value = r.priority || 'Средний';
+          qsProgress.value = r.progress || 0;
+        }
+      }
+
+      items.forEach(function(el) {
+        el.addEventListener('click', function() {
+          items.forEach(function(i) { i.classList.remove('selected'); });
+          el.classList.add('selected');
+          const id = el.getAttribute('data-repair-id');
+          const r = repairs.find(function(x) { return x.id === parseInt(id, 10); });
+          if (r) setDetail(r);
+        });
+      });
+
+      searchEl.addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        items.forEach(function(el) {
+          const v = (el.getAttribute('data-vehicle') + ' ' + el.getAttribute('data-repair-id') + ' ' + el.getAttribute('data-customer')).toLowerCase();
+          el.style.display = v.indexOf(q) >= 0 ? '' : 'none';
+        });
+      });
+
+      // Управление формами (создать/редактировать) + автозаполнение + прокрутка
+      const formNew = document.getElementById('form-repair-new');
+      const formEditWrap = document.getElementById('form-repair-edit');
+      const btnEdit = document.getElementById('btnEditRepair');
+      const editForm = document.getElementById('editRepairForm');
+      const btnNew = document.querySelector('a[href="#form-repair-new"]');
+
+      function syncHashForms() {
+        if (formNew) formNew.style.display = location.hash === '#form-repair-new' ? 'block' : 'none';
+        if (formEditWrap) formEditWrap.style.display = location.hash === '#form-repair-edit' ? 'block' : 'none';
+        const el = location.hash === '#form-repair-new' ? formNew : (location.hash === '#form-repair-edit' ? formEditWrap : null);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      syncHashForms();
+      window.addEventListener('hashchange', syncHashForms);
+
+      function fillEditForm(r) {
+        if (!editForm) return;
+        editForm.action = '/repairs/' + r.id;
+        editForm.querySelector('[name=vehicle]').value = r.vehicle || '';
+        editForm.querySelector('[name=vin]').value = r.vin || '';
+        editForm.querySelector('[name=customer_id]').value = r.customer_id;
+        editForm.querySelector('[name=technician_id]').value = r.technician_id;
+        editForm.querySelector('[name=service]').value = r.service || '';
+        editForm.querySelector('[name=priority]').value = r.priority || 'Средний';
+        editForm.querySelector('[name=status]').value = r.status || 'Ожидание';
+        editForm.querySelector('[name=progress]').value = r.progress ?? 0;
+        editForm.querySelector('[name=start_date]').value = (r.startDate || '').slice(0, 10);
+        editForm.querySelector('[name=end_date]').value = (r.estimatedCompletion || '').slice(0, 10);
+        editForm.querySelector('[name=cost]').value = ((r.cost_cents || 0) / 100).toLocaleString('ru-RU');
+      }
+
+      if (btnEdit && formEditWrap && editForm) {
+        btnEdit.addEventListener('click', function(e) {
+          e.preventDefault();
+          const sel = document.querySelector('.repair-item.selected');
+          if (!sel) return;
+          const rid = sel.getAttribute('data-repair-id');
+          const r = repairs.find(function(x) { return x.id === parseInt(rid, 10); });
+          if (!r) return;
+          fillEditForm(r);
+          formEditWrap.style.display = 'block';
+          location.hash = '#form-repair-edit';
+          formEditWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      if (btnNew && formNew) {
+        btnNew.addEventListener('click', function() {
+          // hashchange сделает show + scroll, но на некоторых браузерах удобнее продублировать
+          setTimeout(function() {
+            formNew.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 0);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Обзор — APEX MOTORS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <div class="dashboard-bg"></div>
+    <%- include('partials/header', { currentPath: '/' }) %>
+    <main class="main">
+      <div class="page-title-wrap">
+        <h2 class="page-title">Обзор</h2>
+        <p class="page-subtitle">Главные показатели</p>
+      </div>
+
+      <div class="grid-stats">
+        <% stats.forEach(function(s) { %>
+        <div class="glass-panel glass-panel-hover stat-card">
+          <div class="stat-card-header">
+            <div>
+              <p class="stat-card-title"><%= s.title %></p>
+              <h3 class="stat-card-value"><%= s.value %></h3>
+              <% if (s.change) { %>
+              <p class="stat-card-change <%= s.changeType %>"><%= s.change %> <span>за месяц</span></p>
+              <% } %>
+            </div>
+            <div class="stat-icon <%= s.accentColor %>">
+              <% if (s.icon === 'wrench') { %><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><% } %>
+              <% if (s.icon === 'dollar') { %><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><% } %>
+              <% if (s.icon === 'package') { %><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg><% } %>
+              <% if (s.icon === 'trending') { %><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg><% } %>
+            </div>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+
+      <div class="glass-panel">
+        <div class="section-header" style="padding: 1rem 1rem 0 1rem;">
+          <h3 class="section-title">Последние заявки</h3>
+        </div>
+        <div>
+          <% (recentServices || []).forEach(function(s) { %>
+          <div class="card-row">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div>
+                <span class="text-muted" style="font-size: 0.8rem;"><%= s.id %></span>
+                <span style="margin-left: 0.5rem;"><%= s.vehicle %></span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span class="badge <%= s.status === 'Завершено' ? 'badge-done' : s.status === 'В процессе' ? 'badge-progress' : 'badge-wait' %>"><%= s.status %></span>
+                <span class="text-muted" style="font-size: 0.8rem;"><%= s.service %></span>
+              </div>
+            </div>
+          </div>
+          <% }); %>
+          <% if (!recentServices || recentServices.length === 0) { %>
+          <div class="card-row text-muted">Заявок пока нет.</div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('partials/footer') %>
+  </div>
+</body>
+</html>

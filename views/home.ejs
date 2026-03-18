@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Личный кабинет — APEX MOTORS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <%- include('partials/header', { currentPath: '/home' }) %>
+    <main class="main">
+      <div class="page-title-wrap">
+        <h2 class="page-title">Личный кабинет</h2>
+        <p class="page-subtitle">Добро пожаловать, <%= typeof user !== 'undefined' && user ? user.name : 'Гость' %>.</p>
+      </div>
+      <div class="glass-panel" style="padding: 2rem; max-width: 480px;">
+        <p style="margin: 0 0 1rem 0;">Вы вошли в личный кабинет APEX MOTORS. Доступ к внутренней системе (ремонты, склад, аналитика) здесь не отображается.</p>
+        <p class="text-muted" style="margin: 0; font-size: 0.9rem;">Если вам нужен доступ к панели управления — обратитесь к администратору.</p>
+      </div>
+    </main>
+    <%- include('partials/footer') %>
+  </div>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Админ — APEX MOTORS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <%- include('partials/header', { currentPath: '/admin' }) %>
+    <main class="main">
+      <div class="page-title-wrap">
+        <h2 class="page-title">Админ-панель</h2>
+        <p class="page-subtitle">Управление пользователями, клиентами и техниками</p>
+      </div>
+      <% if (typeof query !== 'undefined' && query.error) { %>
+        <div class="glass-panel" style="padding: 0.9rem; margin-bottom: 1rem; border-color: #fecaca;">
+          <p style="margin: 0; color: #b91c1c; font-size: 0.9rem;">
+            <% if (query.error === 'fill') { %>Заполните все поля.<% } %>
+            <% if (query.error === 'len') { %>Превышена длина.<% } %>
+            <% if (query.error === 'pw') { %>Пароль не менее 6 символов.<% } %>
+            <% if (query.error === 'email') { %>Такой email уже есть.<% } %>
+            <% if (query.error === 'self') { %>Нельзя удалить себя.<% } %>
+            <% if (query.error === 'save') { %>Не удалось сохранить (возможно, email уже занят).<% } %>
+          </p>
+        </div>
+      <% } %>
+      <% if (typeof query !== 'undefined' && query && query.saved === '1') { %>
+        <div class="glass-panel" style="padding: 0.9rem; margin-bottom: 1rem; border-color: #bbf7d0;">
+          <p style="margin: 0; color: #166534; font-size: 0.9rem;">Изменения сохранены.</p>
+        </div>
+      <% } %>
+
+      <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+      <section class="detail-block" id="users">
+        <h3 class="section-title">Пользователи</h3>
+        <form method="post" action="/admin/users" class="filters" style="margin-bottom: 1rem;">
+          <input type="email" name="email" placeholder="Email" required />
+          <input type="password" name="password" placeholder="Пароль" required />
+          <input type="text" name="name" placeholder="Имя" required />
+          <select name="role">
+            <option value="viewer">Viewer</option>
+            <option value="manager">Manager</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button type="submit" class="btn-primary">Добавить</button>
+        </form>
+        <div class="glass-panel">
+          <table class="admin-table" style="width:100%; border-collapse: collapse;">
+            <thead>
+              <tr>
+                <th style="text-align:left; padding: 0.5rem;">ID</th>
+                <th style="text-align:left; padding: 0.5rem;">Имя</th>
+                <th style="text-align:left; padding: 0.5rem;">Email</th>
+                <th style="text-align:left; padding: 0.5rem;">Роль</th>
+                <th style="text-align:left; padding: 0.5rem;">Пароль</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (typeof users !== 'undefined') { users.forEach(function(u) { %>
+                <tr>
+                  <td style="padding: 0.5rem;"><%= u.id %></td>
+                  <td style="padding: 0.5rem;">
+                    <% if (u.id !== currentUserId) { %>
+                    <form method="post" action="/admin/users/<%= u.id %>/update" style="display:flex; gap: 0.5rem; align-items:center; flex-wrap:wrap;">
+                      <input type="text" name="name" value="<%= u.name %>" required style="min-width: 160px;" />
+                  </td>
+                  <td style="padding: 0.5rem;">
+                      <input type="email" name="email" value="<%= u.email %>" required style="min-width: 220px;" />
+                  </td>
+                  <td style="padding: 0.5rem;">
+                      <select name="role">
+                        <option value="viewer" <%= u.role === 'viewer' ? 'selected' : '' %>>viewer</option>
+                        <option value="manager" <%= u.role === 'manager' ? 'selected' : '' %>>manager</option>
+                        <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>admin</option>
+                      </select>
+                      <button type="submit" class="filter-btn">Сохранить</button>
+                    </form>
+                    <% } else { %>
+                      <%= u.name %>
+                    <% } %>
+                  </td>
+                  <td style="padding: 0.5rem;">
+                    <% if (u.id !== currentUserId) { %>
+                      <form method="post" action="/admin/users/<%= u.id %>/reset-password" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                        <input type="password" name="password" placeholder="Новый пароль" required minlength="6" maxlength="72" style="min-width: 160px;" />
+                        <button type="submit" class="filter-btn">Сбросить</button>
+                      </form>
+                    <% } else { %>
+                      <span class="text-muted">—</span>
+                    <% } %>
+                  </td>
+                  <td style="padding: 0.5rem;">
+                    <% if (u.id !== currentUserId) { %>
+                    <form method="post" action="/admin/users/<%= u.id %>/delete" style="display:inline;" onsubmit="return confirm('Удалить?');">
+                      <button type="submit" class="filter-btn">Удалить</button>
+                    </form>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <% } %>
+
+      <section class="detail-block" id="customers">
+        <h3 class="section-title">Клиенты</h3>
+        <% if (typeof canEdit !== 'undefined' && canEdit) { %>
+        <form method="post" action="/admin/customers" class="filters" style="margin-bottom: 1rem;">
+          <input type="text" name="name" placeholder="Имя" />
+          <input type="text" name="phone" placeholder="Телефон" />
+          <input type="email" name="email" placeholder="Email" />
+          <button type="submit" class="btn-primary">Добавить</button>
+        </form>
+        <% } %>
+        <div class="glass-panel">
+          <table style="width:100%; border-collapse: collapse;">
+            <thead>
+              <tr>
+                <th style="text-align:left; padding: 0.5rem;">ID</th>
+                <th style="text-align:left; padding: 0.5rem;">Имя</th>
+                <th style="text-align:left; padding: 0.5rem;">Телефон</th>
+                <th style="text-align:left; padding: 0.5rem;">Email</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (typeof customers !== 'undefined') { customers.forEach(function(c) { %>
+                <tr>
+                  <td style="padding: 0.5rem;"><%= c.id %></td>
+                  <% if (canEdit) { %>
+                  <td style="padding: 0.5rem;">
+                    <form method="post" action="/admin/customers/<%= c.id %>" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                      <input type="text" name="name" value="<%= c.name %>" placeholder="Имя" style="min-width: 180px;" />
+                  </td>
+                  <td style="padding: 0.5rem;">
+                      <input type="text" name="phone" value="<%= c.phone || '' %>" placeholder="Телефон" style="min-width: 160px;" />
+                  </td>
+                  <td style="padding: 0.5rem;">
+                      <input type="email" name="email" value="<%= c.email || '' %>" placeholder="Email" style="min-width: 220px;" />
+                      <button type="submit" class="filter-btn">Сохранить</button>
+                    </form>
+                  </td>
+                  <% } else { %>
+                  <td style="padding: 0.5rem;"><%= c.name %></td>
+                  <td style="padding: 0.5rem;"><%= c.phone || '—' %></td>
+                  <td style="padding: 0.5rem;"><%= c.email || '—' %></td>
+                  <% } %>
+                  <% if (canEdit) { %>
+                  <td style="padding: 0.5rem;">
+                    <form method="post" action="/admin/customers/<%= c.id %>/delete" style="display:inline;" onsubmit="return confirm('Удалить?');">
+                      <button type="submit" class="filter-btn">Удалить</button>
+                    </form>
+                  </td>
+                  <% } %>
+                </tr>
+              <% }); } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="detail-block" id="technicians">
+        <h3 class="section-title">Техники</h3>
+        <% if (typeof canEdit !== 'undefined' && canEdit) { %>
+        <form method="post" action="/admin/technicians" class="filters" style="margin-bottom: 1rem;">
+          <input type="text" name="name" placeholder="Имя" required />
+          <button type="submit" class="btn-primary">Добавить</button>
+        </form>
+        <% } %>
+        <div class="glass-panel">
+          <table style="width:100%; border-collapse: collapse;">
+            <thead>
+              <tr><th style="text-align:left; padding: 0.5rem;">ID</th><th style="text-align:left; padding: 0.5rem;">Имя</th><th></th></tr>
+            </thead>
+            <tbody>
+              <% if (typeof technicians !== 'undefined') { technicians.forEach(function(t) { %>
+                <tr>
+                  <td style="padding: 0.5rem;"><%= t.id %></td>
+                  <% if (canEdit) { %>
+                  <td style="padding: 0.5rem;">
+                    <form method="post" action="/admin/technicians/<%= t.id %>" style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                      <input type="text" name="name" value="<%= t.name %>" required style="min-width: 220px;" />
+                      <button type="submit" class="filter-btn">Сохранить</button>
+                    </form>
+                  </td>
+                  <% } else { %>
+                  <td style="padding: 0.5rem;"><%= t.name %></td>
+                  <% } %>
+                  <% if (canEdit) { %>
+                  <td style="padding: 0.5rem;">
+                    <form method="post" action="/admin/technicians/<%= t.id %>/delete" style="display:inline;" onsubmit="return confirm('Удалить?');">
+                      <button type="submit" class="filter-btn">Удалить</button>
+                    </form>
+                  </td>
+                  <% } %>
+                </tr>
+              <% }); } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <%- include('partials/footer') %>
+  </div>
+</body>
+</html>

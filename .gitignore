@@ -1,0 +1,4 @@
+node_modules/
+db/apex.db
+.env
+*.log
