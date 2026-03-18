@@ -83,7 +83,14 @@
 
             <div style="margin-top: 0.75rem;">
               <button type="submit" class="btn-primary">Сохранить</button>
-              <a href="/profile" class="filter-btn" style="margin-left: 0.5rem; text-decoration:none;">Сброс</a>
+              <button
+                type="button"
+                class="filter-btn"
+                style="margin-left: 0.5rem;"
+                onclick="this.form.reset(); window.location.href='/profile';"
+              >
+                Сброс
+              </button>
             </div>
           </form>
 

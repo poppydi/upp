@@ -63,7 +63,8 @@ app.use(session({
   cookie: {
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    secure: process.env.NODE_ENV === 'production',
+    // На хостинге вроде Render часто достаточно secure=false, иначе сессия может не сохраняться
+    secure: false,
     sameSite: 'lax',
   },
 }));
